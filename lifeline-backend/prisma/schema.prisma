@@ -1,0 +1,123 @@
+// This is your Prisma schema file
+// SQLite doesn't support enums — using String fields with validation in app layer
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  name          String
+  avatarUrl     String?
+  timezone      String   @default("UTC")
+  phoneNumber   String?
+
+  // Gamification
+  streak        Int      @default(0)
+  totalPoints   Int      @default(0)
+  lastActiveAt  DateTime @default(now())
+
+  // Mode & Preferences: MONK|CALM|HYPER|EMERGENCY|AUTO
+  defaultMode     String   @default("CALM")
+  quietHoursStart String   @default("22:00")
+  quietHoursEnd   String   @default("08:00")
+
+  // Learned behavior (updated periodically)
+  avgProcrastMins  Int    @default(0)
+  peakProductHour  Int?
+  completionRate   Float  @default(0)
+  topDistraction   String?
+
+  tasks           Task[]
+  focusSessions   FocusSession[]
+  reminders       Reminder[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Task {
+  id          String     @id @default(uuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title       String
+  description String?
+  // source: MANUAL|EXTENSION|VOICE|EMAIL|CALENDAR
+  source      String     @default("MANUAL")
+  sourceUrl   String?
+  sourceText  String?
+
+  // priority: CRITICAL|HIGH|MEDIUM|LOW
+  priority    String     @default("MEDIUM")
+  // status: PENDING|IN_PROGRESS|COMPLETED|MISSED
+  status      String     @default("PENDING")
+
+  deadline    DateTime
+  estimatedMins Int?
+  actualMins    Int?
+  completionPct Int      @default(0)
+
+  // AI analysis
+  aiPriorityScore Float?
+  aiSubtasks      String?  // JSON array string
+  aiTags          String?  // JSON array string
+
+  // reminderMode: MONK|CALM|HYPER|EMERGENCY|AUTO
+  reminderMode  String   @default("CALM")
+  reminders     Reminder[]
+
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Reminder {
+  id          String   @id @default(uuid())
+  taskId      String
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  scheduledAt DateTime
+  sentAt      DateTime?
+
+  // channel: PUSH|EMAIL|SMS|CALL|WHATSAPP|SLACK|IN_APP
+  channel     String
+  level       Int      // 1 | 2 | 3 | 4
+  // status: PENDING|SENT|ACKNOWLEDGED|SNOOZED|IGNORED
+  status      String   @default("PENDING")
+
+  message     String?
+  response    String?
+  snoozeCount Int      @default(0)
+  snoozeUntil DateTime?
+
+  createdAt   DateTime @default(now())
+}
+
+model FocusSession {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskId          String?
+
+  // mode: MONK|CALM|HYPER|EMERGENCY|AUTO
+  mode            String
+  plannedMins     Int
+  actualMins      Int?
+
+  startedAt       DateTime
+  endedAt         DateTime?
+  interruptions   Int      @default(0)
+
+  distractionEvents String? // JSON array
+  productivityScore Float?
+
+  createdAt       DateTime @default(now())
+}

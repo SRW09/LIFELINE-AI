@@ -1,0 +1,1076 @@
+import { useState } from "react";
+
+// ── Design Tokens ──────────────────────────────────────────
+const t = {
+  bg: '#0C0C14', sidebar: '#0F0F1A', card: '#131320',
+  border: '#1E1E30', accent: '#7C3AED', text: '#E2E8F0',
+  muted: '#6B7280', faint: '#374151',
+  green: '#10B981', red: '#EF4444', blue: '#3B82F6',
+  amber: '#F59E0B', violet: '#A78BFA', cyan: '#06B6D4',
+};
+
+// ── Helper Components ──────────────────────────────────────
+const Box = ({ children, bc = t.border, style = {} }) => (
+  <div style={{ background: t.card, border: `1px solid ${bc}`, borderRadius: 10, padding: 16, marginBottom: 12, ...style }}>
+    {children}
+  </div>
+);
+const SH = ({ title, sub }) => (
+  <div style={{ marginBottom: 20 }}>
+    <h1 style={{ color: '#fff', fontSize: 20, fontWeight: 800, margin: 0 }}>{title}</h1>
+    {sub && <p style={{ color: t.muted, fontSize: 12, margin: '4px 0 0', lineHeight: 1.5 }}>{sub}</p>}
+  </div>
+);
+const CT = ({ children, icon }) => (
+  <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+    {icon && <span>{icon}</span>}{children}
+  </div>
+);
+const P = ({ children, style = {} }) => (
+  <p style={{ color: '#9CA3AF', fontSize: 12, lineHeight: 1.6, margin: '0 0 8px', ...style }}>{children}</p>
+);
+const Tag = ({ label, color = t.accent }) => (
+  <span style={{ fontSize: 10, padding: '2px 7px', borderRadius: 4, border: `1px solid ${color}40`, color, background: `${color}15`, fontFamily: 'monospace', display: 'inline-block', marginRight: 4, marginBottom: 3 }}>{label}</span>
+);
+const Ul = ({ items, color = t.accent }) => (
+  <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+    {items.map((item, i) => (
+      <li key={i} style={{ display: 'flex', gap: 8, padding: '3px 0', fontSize: 12, color: '#CBD5E1', lineHeight: 1.5 }}>
+        <span style={{ color, fontSize: 7, marginTop: 5, flexShrink: 0 }}>◆</span><span>{item}</span>
+      </li>
+    ))}
+  </ul>
+);
+const Steps = ({ steps }) => (
+  <div>
+    {steps.map((step, i) => (
+      <div key={i} style={{ display: 'flex', gap: 10, marginBottom: 8, alignItems: 'flex-start' }}>
+        <div style={{ width: 22, height: 22, borderRadius: '50%', background: '#1A0F3A', border: '1px solid #4C1D95', color: '#A78BFA', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{i + 1}</div>
+        <p style={{ margin: 0, fontSize: 12, color: '#D1D5DB', lineHeight: 1.5, paddingTop: 3 }}>{step}</p>
+      </div>
+    ))}
+  </div>
+);
+const G2 = ({ children }) => (
+  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>{children}</div>
+);
+const G3 = ({ children }) => (
+  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>{children}</div>
+);
+const Sub = ({ children }) => (
+  <div style={{ fontSize: 10, fontWeight: 700, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: 6, marginTop: 10 }}>{children}</div>
+);
+const Chip = ({ label }) => (
+  <span style={{ fontSize: 10, background: '#1A1A2E', border: '1px solid #2D2D45', color: '#A78BFA', padding: '3px 8px', borderRadius: 4, fontFamily: 'monospace', display: 'inline-block', marginRight: 4, marginBottom: 3 }}>{label}</span>
+);
+const Code = ({ code, id, onCopy, copied }) => (
+  <div style={{ position: 'relative', marginTop: 8 }}>
+    <pre style={{ background: '#08080E', border: '1px solid #1E1E30', borderRadius: 8, padding: 12, fontSize: 10, color: '#4ADE80', fontFamily: '"Fira Code", monospace', overflowX: 'auto', margin: 0, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{code}</pre>
+    {onCopy && (
+      <button onClick={() => onCopy(code, id)} style={{ position: 'absolute', top: 8, right: 8, background: '#1E1E30', border: '1px solid #2D2D45', color: copied === id ? '#4ADE80' : '#9CA3AF', fontSize: 10, padding: '3px 8px', borderRadius: 4, cursor: 'pointer' }}>
+        {copied === id ? '✓ Copied!' : 'Copy'}
+      </button>
+    )}
+  </div>
+);
+const ModeCard = ({ emoji, name, tagline, color, bg, items, trigger }) => (
+  <div style={{ background: bg, border: `1px solid ${color}33`, borderRadius: 10, padding: 14 }}>
+    <div style={{ fontSize: 22, marginBottom: 4 }}>{emoji}</div>
+    <div style={{ fontWeight: 800, color: '#fff', fontSize: 13 }}>{name}</div>
+    <div style={{ color, fontSize: 11, marginBottom: trigger ? 4 : 8 }}>{tagline}</div>
+    {trigger && <div style={{ fontSize: 10, color: t.muted, marginBottom: 8, fontStyle: 'italic' }}>Auto-trigger: {trigger}</div>}
+    {items.map((item, i) => (
+      <div key={i} style={{ fontSize: 11, color: '#D1D5DB', marginBottom: 4, display: 'flex', gap: 6 }}>
+        <span style={{ color }}>→</span><span>{item}</span>
+      </div>
+    ))}
+  </div>
+);
+const LvlCard = ({ level, name, color, bg, trigger, channels, message, actions, escalates }) => (
+  <div style={{ background: bg, border: `1px solid ${color}33`, borderRadius: 10, padding: 14, marginBottom: 10 }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+      <div style={{ fontWeight: 800, color, fontSize: 12 }}>LEVEL {level}: {name}</div>
+      <Tag label={channels} color={color} />
+    </div>
+    <div style={{ fontSize: 11, color: '#9CA3AF', marginBottom: 4 }}><b style={{ color: '#D1D5DB' }}>Trigger: </b>{trigger}</div>
+    <div style={{ fontSize: 11, background: '#08080E', border: '1px solid #1E1E30', borderRadius: 6, padding: 8, color: '#A78BFA', fontStyle: 'italic', marginBottom: 6 }}>"{message}"</div>
+    <div style={{ fontSize: 11, color: '#9CA3AF', marginBottom: 4 }}><b style={{ color: '#D1D5DB' }}>User can: </b>{actions}</div>
+    <div style={{ fontSize: 11, color: t.red }}>📈 Escalates: {escalates}</div>
+  </div>
+);
+
+// ── Section Components ─────────────────────────────────────
+
+function OverviewSection() {
+  return (
+    <div>
+      <SH title="🎯 LIFELINE AI — Product Spec" sub="Vibe2Ship Hackathon  |  Coding Ninjas × Google for Developers  |  v1.0" />
+      <Box bc="#7C3AED">
+        <CT>Vision Statement</CT>
+        <P>LIFELINE is a proactive, psychologically-aware productivity AI that doesn't just send reminders — it detects when you've drifted, understands why, and re-engages you with the precise intensity your situation needs. Built on real behavioral science, not just task lists.</P>
+      </Box>
+      <G2>
+        <Box bc={t.blue}>
+          <CT icon="👤">Target Users</CT>
+          <Ul color={t.blue} items={['Students with assignment & exam deadlines','Professionals with project deliverables','Entrepreneurs juggling multiple priorities','Chronic procrastinators & last-minute workers','Anyone who swipes away conventional reminders']} />
+        </Box>
+        <Box bc={t.green}>
+          <CT icon="🏆">Why LIFELINE Wins</CT>
+          <Ul color={t.green} items={['Detects distraction — doesn\'t just ping blindly','Graduated re-engagement: overlay → SMS → AI call','Browser extension: capture tasks in 2 clicks anywhere','5 smart modes matching urgency to intensity','Learns your personal procrastination patterns','Gamification using loss aversion, not just points']} />
+        </Box>
+      </G2>
+      <Box bc={t.amber}>
+        <CT>Core Philosophy</CT>
+        <P>Most tools treat users as rational actors who just need reminders. LIFELINE treats users as humans — prone to distraction, avoidance, and time blindness — and designs every interaction around those realities. We don't fight human nature; we design with it.</P>
+        <div>{['Psychology-First','Proactive not Reactive','Graduated Intensity','Pattern Learning','Habit Formation','Context Awareness'].map(x => <Tag key={x} label={x} color={t.amber} />)}</div>
+      </Box>
+      <Box>
+        <CT>Platform Architecture</CT>
+        <G2>
+          {[
+            { icon: '🌐', name: 'Web App', desc: 'Next.js 14 dashboard: task management, analytics, settings. The primary command center.' },
+            { icon: '🔌', name: 'Browser Extension', desc: 'Chrome/Edge MV3: text-to-task capture, distraction detection, overlay reminders.' },
+            { icon: '📱', name: 'Mobile PWA', desc: 'Progressive Web App for mobile: push notifications, quick-add, streak tracking.' },
+            { icon: '🤖', name: 'AI Engine', desc: 'Claude API: task extraction, prioritization, re-engagement messages, task breakdown.' },
+          ].map(p => (
+            <div key={p.name} style={{ padding: '10px 12px', background: '#0A0A14', borderRadius: 8, border: `1px solid ${t.border}` }}>
+              <div style={{ fontSize: 18, marginBottom: 4 }}>{p.icon}</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#fff' }}>{p.name}</div>
+              <div style={{ fontSize: 11, color: t.muted, lineHeight: 1.4 }}>{p.desc}</div>
+            </div>
+          ))}
+        </G2>
+      </Box>
+    </div>
+  );
+}
+
+function BehaviorSection() {
+  return (
+    <div>
+      <SH title="🧠 Human Behavior Model" sub="The science behind why people miss deadlines — and exactly how LIFELINE fixes that" />
+      <Box bc={t.red}>
+        <CT icon="🔁">The Procrastination Loop (How It Actually Works)</CT>
+        <Steps steps={[
+          'User creates task with genuine intention — motivation is at its peak right now',
+          'Starts working → encounters friction, ambiguity, or boredom with the task',
+          'Gets lured by a "quick" social media check, YouTube video, or phone ping',
+          'Time slips away silently (time blindness — a real, documented cognitive phenomenon)',
+          'Realizes deadline is close → triggers panic response OR learned helplessness',
+          'Either rushes through (poor quality) OR abandons entirely (full miss)',
+          'Guilt and shame from the miss reinforce avoidance for all similar future tasks',
+        ]} />
+      </Box>
+      <G2>
+        <Box bc={t.amber}>
+          <CT>🎭 Types of Distraction</CT>
+          <Ul color={t.amber} items={['Digital: social media, YouTube, news, gaming','Social: messages, colleagues, unexpected calls','Internal: task anxiety, perfectionism paralysis','Environmental: noise, physical discomfort','Task-related: "research" that becomes browsing']} />
+        </Box>
+        <Box bc={t.red}>
+          <CT>❌ Why Existing Tools Fail</CT>
+          <Ul color={t.red} items={['Passive alerts → swiped away without thinking','No detection of whether user is actually working','Same intensity regardless of urgency (no escalation)','No consequence for ignoring (zero accountability)','Don\'t learn user patterns (no personalization)','Notification fatigue kills engagement in days']} />
+        </Box>
+      </G2>
+      <Box bc="#7C3AED">
+        <CT>🔬 Psychological Principles LIFELINE Uses</CT>
+        {[
+          { name: 'Zeigarnik Effect', color: '#A78BFA', desc: 'Unfinished tasks create mental tension. We use this with subtle persistent reminders — keeping tasks top of mind without overwhelming.' },
+          { name: 'Variable Reward Schedules', color: t.amber, desc: 'Like social media, unpredictable rewards (surprise bonus points, random achievements) maintain engagement far better than fixed schedules.' },
+          { name: 'Loss Aversion', color: t.red, desc: '"Don\'t break your 12-day streak!" is 3× more motivating than "Earn 50 points." We frame ALL prompts around what users stand to lose.' },
+          { name: 'Implementation Intentions', color: t.green, desc: '"If it\'s 3pm and I haven\'t started → I\'ll spend 10 minutes" — we help users pre-commit to specific trigger-action pairs.' },
+          { name: 'Micro-commitment Ladder', color: t.blue, desc: 'Ask for 5 minutes, not the whole task. Once started, continuation is natural. Classic foot-in-door technique applied digitally.' },
+          { name: 'Social Proof', color: '#EC4899', desc: '"847 users with similar tasks completed theirs today." Humans follow group behavior — especially under uncertainty or deadline pressure.' },
+        ].map(p => (
+          <div key={p.name} style={{ display: 'flex', gap: 10, padding: '8px 10px', marginBottom: 6, background: '#0A0A14', borderRadius: 8, borderLeft: `3px solid ${p.color}` }}>
+            <div style={{ minWidth: 150, fontSize: 11, fontWeight: 700, color: p.color, flexShrink: 0 }}>{p.name}</div>
+            <div style={{ fontSize: 11, color: '#9CA3AF', lineHeight: 1.4 }}>{p.desc}</div>
+          </div>
+        ))}
+      </Box>
+      <Box>
+        <CT>📊 Behavioral Data LIFELINE Learns From You</CT>
+        <G2>
+          <Ul items={['Peak productivity hours (when you actually focus)','Avg procrastination delay (created → first action)','Task completion rate by type and priority','Common distraction sites and average durations','Which notification channels you actually respond to']} />
+          <Ul items={['Optimal work session length before fatigue sets in','Deadline pressure curve (do you work best last minute?)','Day-of-week and time-of-day productivity patterns','Which re-engagement messages changed your behavior','Task category vs difficulty correlation over time']} />
+        </G2>
+      </Box>
+    </div>
+  );
+}
+
+function FeaturesSection() {
+  const features = [
+    { id:'F1', title:'🎯 Smart Task Capture', color:'#7C3AED', desc:'Zero-friction task creation from anywhere you work.', items:['Browser extension: select text → AI extracts task + deadline in 2 clicks','Natural language: "Remind me about the meeting tomorrow at 3pm"','Voice input via Web Speech API → voice-to-task instantly','Forward emails to tasks@lifeline.ai → AI parses task from email body','Keyboard shortcut: Ctrl+Shift+L from any app/browser','Import existing Google Calendar events as tracked tasks'] },
+    { id:'F2', title:'🤖 AI Task Intelligence', color:t.blue, desc:'Claude API makes every task smarter from the moment it\'s created.', items:['Auto-extract deadline from any freeform text or selected content','Priority scoring: Urgency × Importance matrix, AI-calibrated','Time estimation based on task type + your personal completion history','Automatic subtask generation for complex multi-step tasks','Deadline conflict detection against existing calendar','Adaptive learning: if you always underestimate "reports", AI adjusts estimates'] },
+    { id:'F3', title:'🔌 Browser Extension', color:t.green, desc:'The core capture and monitoring tool — always present in your browser.', items:['Text selection → AI task popup: the hero feature (see Extension section)','Toolbar popup: mini-dashboard with today\'s tasks + active timer','Background distraction detection: tab monitoring + idle detection','Site blocking during focus sessions (whitelist-based)','Mode indicator badge visible on all pages','Overlay reminder on distraction sites (with task deadline countdown)'] },
+    { id:'F4', title:'🎮 Adaptive Mode System', color:t.amber, desc:'5 operating modes that match intervention intensity to urgency.', items:['Monk: Deep focus, silence everything except critical deadlines','Calm: Balanced daily workflow, 3 check-ins/day','Hyper: Urgent mode, reminders every 15-30min, full escalation','Emergency: All channels, AI-assisted task breakdown, calls if needed','Auto: AI determines mode from calendar + deadlines + time + history'] },
+    { id:'F5', title:'🔄 Re-engagement Engine', color:t.red, desc:'The core differentiator — graduated 4-level intervention system.', items:['Level 1: Extension overlay when distraction detected (gentle)','Level 2: Personalized AI-written push notification','Level 3: Simultaneous SMS + WhatsApp + email blast','Level 4: ElevenLabs AI voice call via Twilio — true last resort','All levels logged, analyzed, and adapted per user response behavior'] },
+    { id:'F6', title:'📊 Analytics & Insights', color:'#A78BFA', desc:'Your productivity data turned into actionable behavioral insights.', items:['Productivity heatmap: hour-of-day × day-of-week grid','Task completion rate with month-over-month trend comparison','Procrastination index: avg minutes before starting after creation','Distraction pattern analysis: which sites cost you the most time','AI-generated weekly summary + one specific improvement suggestion'] },
+    { id:'F7', title:'🏆 Gamification Layer', color:'#F97316', desc:'Habit-forming engagement loops designed with behavioral psychology.', items:['Streak system with explicit loss-aversion framing ("Don\'t break it!")','2× bonus points for completing 2+ hours before deadline','Badges: "Early Bird", "Focus Master", "Deadline Destroyer", "Comeback King"','Optional friend leaderboard + accountability buddy system','Random surprise rewards (variable schedule = higher sustained engagement)'] },
+    { id:'F8', title:'🔗 Integrations', color:t.cyan, desc:'LIFELINE lives where you already work.', items:['Google Calendar: bi-directional sync (events ↔ tasks)','Notion: task database sync (push/pull)','Slack: task nudges delivered as DMs','WhatsApp: reminders via Twilio Business API','Forward emails to tasks@lifeline.ai for instant capture','Zapier/Make.com webhook support for custom automations'] },
+  ];
+  return (
+    <div>
+      <SH title="⚡ Core Features" sub="All 8 major features with implementation detail" />
+      {features.map(f => (
+        <Box key={f.id} bc={f.color}>
+          <CT>{f.title}</CT>
+          <P>{f.desc}</P>
+          <Ul items={f.items} color={f.color} />
+        </Box>
+      ))}
+    </div>
+  );
+}
+
+function ExtensionSection({ cp, copied }) {
+  return (
+    <div>
+      <SH title="🔌 Browser Extension" sub="Chrome/Edge Manifest V3 — The core capture and real-time monitoring tool" />
+      <Box bc={t.green}>
+        <CT icon="📌">Text Selection → Task Capture: Full Flow</CT>
+        <Steps steps={[
+          'User selects any text on any webpage (email, calendar, article, Slack, anywhere)',
+          'Content script detects mouseup; checks selection length ≥ 5 characters',
+          'Small ⚡ LIFELINE icon appears near selection end — 200ms delay, 3s auto-remove',
+          'User clicks the ⚡ icon',
+          'Mini TaskCapture popup (300×440px) appears anchored near click point',
+          'Claude API analyzes selected text → returns: taskTitle, deadline (ISO or null), priority',
+          'Popup pre-fills: Task title, Deadline picker (if detected), Priority (AI suggestion)',
+          'User adjusts: Priority dropdown, Mode selector, Notification toggles (Push/SMS/Email)',
+          'User clicks "Save Task" → POST /api/tasks with auth token from chrome.storage.sync',
+          'Success animation (green checkmark + micro-confetti) → popup auto-closes after 1.5s',
+          'Task appears in dashboard; BullMQ schedules all future reminders immediately',
+        ]} />
+      </Box>
+      <G2>
+        <Box bc={t.blue}>
+          <CT>📁 File Structure</CT>
+          <Code id="ext-struct" onCopy={cp} copied={copied} code={`lifeline-extension/
+├── manifest.json
+├── background/
+│   └── service-worker.js   # alarms, messaging
+├── content/
+│   ├── selection.js        # text → icon → popup
+│   ├── overlay.js          # distraction overlay
+│   └── styles.css
+├── popup/
+│   ├── index.html
+│   ├── App.jsx             # tab router
+│   ├── Dashboard.jsx       # today's tasks
+│   ├── TaskCapture.jsx     # text→task form
+│   └── ModeSelector.jsx
+├── options/
+│   └── Options.jsx         # settings page
+└── utils/
+    ├── api.js              # fetch wrapper
+    ├── storage.js          # chrome.storage
+    └── claude.js           # AI API calls`} />
+        </Box>
+        <Box bc={t.amber}>
+          <CT>📋 manifest.json</CT>
+          <Code id="manifest" onCopy={cp} copied={copied} code={`{
+  "manifest_version": 3,
+  "name": "LIFELINE AI",
+  "version": "1.0.0",
+  "permissions": [
+    "storage", "alarms",
+    "notifications", "tabs",
+    "activeTab", "idle",
+    "webNavigation"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["content/selection.js",
+           "content/overlay.js"],
+    "css": ["content/styles.css"],
+    "run_at": "document_idle"
+  }],
+  "action": {
+    "default_popup": "popup/index.html",
+    "default_icon": "assets/icon48.png"
+  }
+}`} />
+        </Box>
+      </G2>
+      <Box bc="#7C3AED">
+        <CT>Content Script: Core Selection Logic</CT>
+        <Code id="content-js" onCopy={cp} copied={copied} code={`// content/selection.js — Vanilla JS for perf
+let icon = null;
+
+document.addEventListener('mouseup', () => {
+  const sel = window.getSelection();
+  const text = sel?.toString().trim();
+  if (!text || text.length < 5) { removeIcon(); return; }
+
+  const rect = sel.getRangeAt(0).getBoundingClientRect();
+  showIcon(rect.right + 8, rect.top + window.scrollY - 4, text);
+});
+
+document.addEventListener('mousedown', removeIcon);
+
+function showIcon(x, y, selectedText) {
+  removeIcon();
+  icon = document.createElement('div');
+  icon.textContent = '⚡';
+  Object.assign(icon.style, {
+    position: 'absolute', left: x + 'px', top: y + 'px',
+    width: '28px', height: '28px', borderRadius: '50%',
+    background: '#7C3AED', cursor: 'pointer',
+    zIndex: '2147483647', display: 'flex',
+    alignItems: 'center', justifyContent: 'center',
+    fontSize: '13px', boxShadow: '0 0 12px #7C3AED88',
+    transition: 'transform 0.1s',
+  });
+  icon.onmouseenter = () => icon.style.transform = 'scale(1.15)';
+  icon.onmouseleave = () => icon.style.transform = 'scale(1)';
+  icon.onclick = () => {
+    chrome.runtime.sendMessage({ type: 'CAPTURE_TASK', text: selectedText });
+    removeIcon();
+  };
+  document.body.appendChild(icon);
+  setTimeout(removeIcon, 3000); // auto-remove
+}
+
+function removeIcon() { icon?.remove(); icon = null; }`} />
+      </Box>
+      <Box bc={t.red}>
+        <CT icon="👁️">Distraction Detection Logic</CT>
+        <P>Background service worker monitors browser state to detect when users go off-task:</P>
+        <Steps steps={[
+          'User starts focus session → links to specific task; service worker begins monitoring',
+          'Whitelist: user-approved domains (GitHub, Google Docs, Notion, Figma, etc.)',
+          'Distraction list: YouTube, Twitter/X, Reddit, Instagram, TikTok (user-configurable)',
+          'chrome.tabs.onActivated: detects tab switch → checks URL category',
+          'If user spends >3min on distraction domain → Level 1 trigger fires',
+          'chrome.idle.onStateChanged: detects system idle for >10min during work hours → Level 1',
+          'CALM overlay: subtle top banner, dismissible instantly with one click',
+          'HYPER overlay: modal centered, can only snooze 5min (can\'t fully dismiss)',
+          'MONK: full page redirect to lifeline.app/focus with task reminder + timer',
+        ]} />
+      </Box>
+      <Box bc={t.cyan}>
+        <CT>Extension ↔ Dashboard Communication</CT>
+        <Ul color={t.cyan} items={[
+          'Auth token: stored in chrome.storage.sync.authToken — set on login via web app',
+          'Mode sync: server emits Socket.io event → service worker receives → updates chrome.storage.sync.currentMode',
+          'New task from extension: POST /api/tasks → response includes task ID → badge count updates',
+          'Real-time task updates: SSE endpoint /api/stream → service worker listens → updates popup state',
+          'Offline support: tasks queued in chrome.storage.local, synced when connection restores',
+        ]} />
+      </Box>
+    </div>
+  );
+}
+
+function ModesSection() {
+  return (
+    <div>
+      <SH title="🎮 Mode System" sub="5 operating modes — each calibrates notification intensity, site blocking, and AI behavior" />
+      <P style={{ marginBottom: 16, color: '#9CA3AF' }}>The Mode System is LIFELINE's core differentiator. Instead of one-size-fits-all alerts, each mode defines: how often you're checked on, how aggressively sites are blocked, when escalation activates, and how insistent the AI gets.</P>
+      <G2>
+        <ModeCard emoji="🧘" name="MONK MODE" tagline="Deep Focus — Total silence" color="#A78BFA" bg="#0D0820" trigger="Manual or 'Focus session started'" items={['Notifications: OFF (except deadline < 30min)','Site blocking: Strict whitelist only','Reminders: Silent queue, visible on unlock','AI intervention: Only if deadline < 1hr','Escalation: Fully disabled — protect the flow','Best for: Complex tasks, deep creative work']} />
+        <ModeCard emoji="🌊" name="CALM MODE" tagline="Balanced — Default daily mode" color="#38BDF8" bg="#060F18" trigger="Default on weekday mornings" items={['Notifications: 3×/day (9am, 1pm, 5pm)','Site blocking: Moderate (5-min allowance)','Check-ins: Every 2 hours','Reminders: Gentle push + soft overlay','Escalation: At T−4hr and T−1hr','Best for: Regular workdays, medium-priority tasks']} />
+        <ModeCard emoji="⚡" name="HYPER MODE" tagline="Urgent — Deadline crunch" color={t.amber} bg="#110C00" trigger="Deadline < 24hrs OR manual" items={['Notifications: Every 15–30 minutes','Site blocking: Strict whitelist enforced','Monitoring: Constant background checking','Reminders: Push + SMS, full escalation active','AI: Proactively breaks task into micro-steps','Best for: Deadline day, high-urgency tasks']} />
+        <ModeCard emoji="🚨" name="EMERGENCY MODE" tagline="All hands — Last resort" color={t.red} bg="#0F0000" trigger="Auto: deadline < 2hrs AND < 50% done" items={['Notifications: Constant until acknowledged','AI: Auto-breaks task into 5-min chunks','All channels fire simultaneously','Level 4 AI call if push/SMS ignored 15min','Can notify accountability partner if set','Best for: True last-minute crisis situations']} />
+      </G2>
+      <Box bc={t.green}>
+        <CT icon="🤖">AUTO MODE — AI-Determined Context Switching</CT>
+        <P>Auto Mode re-evaluates every 15 minutes using real-time signals to select the optimal mode dynamically throughout your day.</P>
+        <G2>
+          <div>
+            <Sub>Input Signals</Sub>
+            <Ul color={t.green} items={['Current time of day (user\'s timezone)','Next Google Calendar event (within 30min?)','Highest-priority task deadline proximity','User\'s historical: which mode led to completions','Current focus session status (running/paused)','User-reported energy level (morning check-in)','Day of week (Mon morning ≠ Friday 4pm behavior)']} />
+          </div>
+          <div>
+            <Sub>Decision Rules (evaluated in order)</Sub>
+            <Ul color={t.green} items={['Calendar event starting in < 30min → MONK','Any task: deadline < 2hr AND < 50% complete → EMERGENCY','Any task: deadline < 6hr → HYPER','Historical: user ignores CALM reminders → HYPER','Evening after 8pm → CALM or MONK','Morning 6–9am → CALM (no aggression early)','No urgent deadlines today → CALM (default)']} />
+          </div>
+        </G2>
+      </Box>
+      <Box>
+        <CT>Mode Switching Methods</CT>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {['🖱️ Dashboard mode selector cards','🔌 Extension popup icon buttons','⌨️ Keyboard: Ctrl+Shift+M (cycles modes)','🎙️ Voice: "Hey LIFELINE, switch to Hyper Mode"','🔗 API: POST /api/user/mode { mode }','🤖 Auto Mode algorithm (every 15min, silent)'].map(m => (
+            <div key={m} style={{ fontSize: 11, background: '#0A0A14', border: `1px solid ${t.border}`, color: '#D1D5DB', padding: '5px 10px', borderRadius: 6 }}>{m}</div>
+          ))}
+        </div>
+      </Box>
+    </div>
+  );
+}
+
+function ReengagementSection({ cp, copied }) {
+  return (
+    <div>
+      <SH title="🔄 Re-engagement Engine" sub="The heart of LIFELINE — graduated behavioral intervention built on science" />
+      <Box bc={t.red}>
+        <CT>The 4-Level Intervention Ladder</CT>
+        <P>Escalation only triggers if the previous level is ignored within the defined time window. Each level is more assertive and activates more communication channels simultaneously.</P>
+      </Box>
+      <LvlCard level={1} name="GENTLE NUDGE" color={t.green} bg="#020E08" trigger="Off-task for 3 min OR system idle for 5 min" channels="Extension Overlay + Push" message="Still working on [TASK]? ✋ Just checking in." actions="Dismiss / Snooze 10min / Click to return to task" escalates="If no interaction within 10 minutes → Level 2" />
+      <LvlCard level={2} name="PERSONALIZED PUSH" color={t.amber} bg="#0E0900" trigger="15 min off-task OR Level 1 ignored for 10 min" channels="Push Notification + In-App Alert" message="[Name], your [task] is due in [X] hours. Just 20 focused minutes can get you to [milestone]. You've got this." actions="Start 20-min timer / See AI breakdown / Snooze 15min" escalates="After 20 min (Hyper) or 30 min (Calm) of silence → Level 3" />
+      <LvlCard level={3} name="MULTI-CHANNEL BLAST" color="#F97316" bg="#0E0500" trigger="30+ min off-task near deadline OR Level 2 ignored" channels="SMS + WhatsApp + Email (simultaneously)" message="Hey [name] — [task] due in [X]. Split into [N] steps. Step 1: [specific action] (5 min). Reply YES to start, NO to reschedule." actions="Reply YES → timer + step sent / NO → 2hr postpone / HELP → full breakdown" escalates="No reply in 15 minutes → Level 4 activates" />
+      <LvlCard level={4} name="AI VOICE CALL" color={t.red} bg="#0E0000" trigger="Deadline < 2hr, no response to Level 3 for 15 min" channels="Twilio Voice + ElevenLabs AI Voice" message="Hi [name], this is LIFELINE. [Task] is due in [X] minutes. Press 1 to start a 25-min sprint. Press 2 to reschedule 2 hours. Press 3 to call your accountability partner." actions="DTMF keypress or voice response → action triggered in real-time" escalates="Logs as deadline-risk; notifies accountability buddy if configured" />
+
+      <Box bc={t.blue}>
+        <CT>How LIFELINE Detects Off-Task Behavior</CT>
+        <G2>
+          <div>
+            <Sub>Browser Extension Signals</Sub>
+            <Ul color={t.blue} items={['chrome.idle API: system-level idle detection','chrome.tabs: active tab URL category tracking','Time spent per domain (rolling 5-min window)','Tab switch frequency (high freq = context switching)','Mouse/keyboard activity via content script heartbeat']} />
+          </div>
+          <div>
+            <Sub>Context Signals (Smart Do-Not-Disturb)</Sub>
+            <Ul color={t.blue} items={['Google Calendar event → silence during meetings','Focus session timer: running vs paused state','User self-reported: "I\'m in flow" status button','Configured work hours (don\'t track outside them)','Task deadline proximity score (scales sensitivity)']} />
+          </div>
+        </G2>
+      </Box>
+
+      <Box bc="#7C3AED">
+        <CT>AI Message Generation (Claude API)</CT>
+        <P>Every re-engagement message is generated by Claude, personalized to the exact user + situation + channel:</P>
+        <Code id="reeng-prompt" onCopy={cp} copied={copied} code={`const systemPrompt = \`You are LIFELINE, a firm but compassionate productivity AI.
+Generate a re-engagement notification for this situation:
+
+User: {name}
+Task: "{taskTitle}"
+Deadline: {deadline} ({timeLeft} remaining)
+Completion: {completionPercent}%
+Mode: {mode}
+Channel: {channel}
+  SMS = max 160 chars, no markdown
+  Push = max 100 chars, 1 emoji max
+  Email = 3 sentences, include subject line
+Prior ignores this session: {ignoreCount}
+User personality: {personalityType}
+
+Rules:
+- ignoreCount > 2 → use loss aversion framing
+- timeLeft < 2hr → urgent but not panic-inducing
+- Include ONE specific micro-action they can do RIGHT NOW
+- Reference exact deadline time, not vague "soon"
+- Push: start with the user's name
+- SMS: end with a clear call to action (reply YES/NO)
+
+Return ONLY the message text. No preamble.\``} />
+      </Box>
+
+      <Box bc={t.amber}>
+        <CT>🎰 Gamification Re-engagement Layer</CT>
+        <G3>
+          {[
+            { icon: '🔥', name: 'Daily Streak', desc: 'Complete 1+ task/day. Loss framing: "Don\'t break your 7-day streak!" activates at 3+ days.' },
+            { icon: '⭐', name: 'Early Bonus', desc: '2× points if submitted 2+ hours before deadline. Trains planning-ahead behavior.' },
+            { icon: '🏅', name: 'Badges', desc: '"Focus Master" (5h session), "Deadline Destroyer" (5× early), "Comeback King" (return after 3 misses).' },
+            { icon: '👥', name: 'Buddy System', desc: 'Link with a friend. Both notified when either misses. Social pressure is one of the strongest motivators.' },
+            { icon: '📈', name: 'Weekly Score', desc: 'Productivity score 0–100. Historical chart. Shareable on profile. Comparison to your own past.' },
+            { icon: '🎁', name: 'Surprise Rewards', desc: 'Random bonus on task completion. Variable schedule → sustained engagement (same principle as social media).' },
+          ].map(g => (
+            <div key={g.name} style={{ background: '#0E0A00', border: `1px solid ${t.amber}22`, borderRadius: 8, padding: 10 }}>
+              <div style={{ fontSize: 16 }}>{g.icon}</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#FDE68A', margin: '4px 0' }}>{g.name}</div>
+              <div style={{ fontSize: 10, color: t.muted, lineHeight: 1.4 }}>{g.desc}</div>
+            </div>
+          ))}
+        </G3>
+      </Box>
+    </div>
+  );
+}
+
+function NotificationsSection() {
+  return (
+    <div>
+      <SH title="🔔 Notification System" sub="Multi-channel orchestration with intelligence rules to avoid fatigue" />
+      <G2>
+        <Box bc={t.blue}>
+          <CT>Channels & Conditions</CT>
+          {[
+            { ch: '🌐 Browser Push', mode: 'All Modes', lib: 'Firebase FCM' },
+            { ch: '⚡ Extension Overlay', mode: 'All Modes', lib: 'Content Script' },
+            { ch: '📧 Email', mode: 'Calm+', lib: 'Resend API' },
+            { ch: '💬 SMS', mode: 'Hyper+', lib: 'Twilio SMS' },
+            { ch: '💚 WhatsApp', mode: 'Hyper+', lib: 'Twilio WhatsApp' },
+            { ch: '📞 AI Voice Call', mode: 'Emergency Only', lib: 'Twilio + ElevenLabs' },
+            { ch: '💼 Slack DM', mode: 'Optional', lib: 'Slack Bolt SDK' },
+            { ch: '🔔 In-App Real-time', mode: 'All Modes', lib: 'Socket.io' },
+          ].map((c, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 0', borderBottom: '1px solid #1A1A2E', fontSize: 11 }}>
+              <span style={{ color: '#E2E8F0' }}>{c.ch}</span>
+              <div><Tag label={c.mode} color={t.blue} /><Tag label={c.lib} color="#6B7280" /></div>
+            </div>
+          ))}
+        </Box>
+        <Box bc="#7C3AED">
+          <CT>Reminder Schedule (per deadline T)</CT>
+          <div style={{ fontFamily: 'monospace', fontSize: 11 }}>
+            {[
+              ['T − 24h', '#9CA3AF', 'Email if task not started'],
+              ['T − 12h', '#9CA3AF', 'Push: progress check'],
+              ['T − 6h', t.amber, 'Push + SMS (Hyper Mode)'],
+              ['T − 3h', t.amber, 'Urgency alert → Hyper activates'],
+              ['T − 2h', '#F97316', 'Multi-channel if < 50% done'],
+              ['T − 1h', t.red, 'Emergency mode triggers'],
+              ['T − 30m', t.red, 'All active channels fire'],
+              ['T − 15m', t.red, 'AI call if no response yet'],
+              ['T + 0', '#DC2626', '"Deadline reached" + next steps'],
+              ['T + 1h', '#6B7280', 'Reflection prompt logged'],
+            ].map(([time, color, action], i) => (
+              <div key={i} style={{ display: 'flex', gap: 8, padding: '3px 0', borderBottom: '1px solid #1A1A2E' }}>
+                <span style={{ color: t.amber, minWidth: 55, flexShrink: 0 }}>{time}</span>
+                <span style={{ color }}>{action}</span>
+              </div>
+            ))}
+          </div>
+        </Box>
+      </G2>
+      <Box>
+        <CT>Intelligence Rules — No Notification Fatigue</CT>
+        <G2>
+          <Ul items={['Never duplicate same channel within 5 minutes','Respect quiet hours (user-defined, e.g. 10pm–8am)','Emergency mode overrides quiet hours for critical tasks','User acknowledges on any channel → cancel all others','Track open/response rate; prefer best-performing channel']} />
+          <Ul items={['If SMS ignored 3× in a row → downgrade to email automatically','Never notify during calendar-detected meetings','Batch non-urgent reminders at preferred times','User can mute for 1hr/4hr/until tomorrow directly from notification','After deadline: reflection prompt (not guilt) — builds data for AI']} />
+        </G2>
+      </Box>
+    </div>
+  );
+}
+
+function TechStackSection() {
+  const stacks = [
+    { name: '🌐 Frontend (Web App)', color: t.blue, rows: [
+      { cat: 'Framework', items: ['Next.js 14 (App Router)', 'React 18', 'TypeScript'] },
+      { cat: 'UI & Styling', items: ['TailwindCSS', 'shadcn/ui', 'Radix UI', 'Framer Motion'] },
+      { cat: 'State & Data', items: ['Zustand', 'TanStack Query', 'React Hook Form', 'Zod'] },
+      { cat: 'Charts', items: ['Recharts', 'react-calendar-heatmap'] },
+    ]},
+    { name: '🔌 Browser Extension', color: t.green, rows: [
+      { cat: 'Framework', items: ['Chrome Manifest V3', 'React 18 (popup)', 'Vanilla JS (content script)'] },
+      { cat: 'Build Tool', items: ['Vite', 'CRXJS Vite Plugin', 'TailwindCSS'] },
+      { cat: 'Chrome APIs', items: ['tabs', 'storage.sync', 'alarms', 'idle', 'notifications', 'webNavigation'] },
+    ]},
+    { name: '⚙️ Backend API', color: '#7C3AED', rows: [
+      { cat: 'Runtime', items: ['Node.js 20+', 'Express.js', 'TypeScript'] },
+      { cat: 'Database', items: ['PostgreSQL 16', 'Prisma ORM', 'Supabase (hosted)'] },
+      { cat: 'Cache & Queues', items: ['Redis (Upstash)', 'BullMQ (job scheduling)', 'Bull Board (monitoring)'] },
+      { cat: 'Real-time', items: ['Socket.io', 'Server-Sent Events (SSE)'] },
+      { cat: 'Auth', items: ['NextAuth.js', 'Google OAuth 2.0', 'JWT (extension auth)'] },
+    ]},
+    { name: '🤖 AI Layer', color: '#A78BFA', rows: [
+      { cat: 'Core LLM', items: ['Claude claude-sonnet-4-6 (Anthropic API)'] },
+      { cat: 'Use Cases', items: ['Task extraction', 'Priority scoring', 'Message generation', 'Task breakdown', 'Auto Mode eval'] },
+      { cat: 'Voice Input', items: ['Web Speech API (browser, free)', 'Groq Whisper API (server, fast + cheap)'] },
+      { cat: 'Voice Output', items: ['ElevenLabs API (AI voice for Twilio calls)'] },
+    ]},
+    { name: '🔔 Notification Services', color: t.amber, rows: [
+      { cat: 'Push Notifications', items: ['Firebase Cloud Messaging (FCM)'] },
+      { cat: 'SMS & Calls', items: ['Twilio SMS', 'Twilio Programmable Voice'] },
+      { cat: 'WhatsApp', items: ['Twilio WhatsApp Business API'] },
+      { cat: 'Email', items: ['Resend API'] },
+      { cat: 'Slack', items: ['Slack Bolt SDK for Node.js'] },
+    ]},
+    { name: '🚀 Deployment & Infra', color: t.red, rows: [
+      { cat: 'Hosting', items: ['Vercel (frontend + API routes)', 'Supabase (PostgreSQL)', 'Upstash (Redis)'] },
+      { cat: 'CI/CD', items: ['GitHub Actions', 'Vercel Preview Deploys'] },
+      { cat: 'Monitoring', items: ['Sentry (error tracking)', 'PostHog (product analytics)', 'Uptime Robot'] },
+      { cat: 'Distribution', items: ['Chrome Web Store', 'Microsoft Edge Add-ons Store'] },
+    ]},
+  ];
+  return (
+    <div>
+      <SH title="💻 Tech Stack" sub="Complete technology decisions — every choice is deliberate" />
+      {stacks.map(s => (
+        <Box key={s.name} bc={s.color}>
+          <CT>{s.name}</CT>
+          {s.rows.map(r => (
+            <div key={r.cat} style={{ marginBottom: 8 }}>
+              <Sub>{r.cat}</Sub>
+              <div>{r.items.map(i => <Chip key={i} label={i} />)}</div>
+            </div>
+          ))}
+        </Box>
+      ))}
+    </div>
+  );
+}
+
+function DatabaseSection({ cp, copied }) {
+  const tables = [
+    { name: 'User', color: t.blue, sql: `model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  name            String
+  avatarUrl       String?
+  timezone        String    @default("UTC")
+  phoneNumber     String?   // for SMS + calls
+
+  // Gamification
+  streak          Int       @default(0)
+  totalPoints     Int       @default(0)
+
+  // Mode & Preferences
+  defaultMode     Mode      @default(CALM)
+  quietHoursStart String    @default("22:00")
+  quietHoursEnd   String    @default("08:00")
+  notifChannels   String[]  // ['push','email','sms']
+
+  // Learned behavior (updated nightly by analytics job)
+  avgProcrastMins    Int    @default(0)
+  peakProductHour    Int?   // 0-23
+  completionRate     Float  @default(0)
+  topDistraction     String?
+
+  tasks           Task[]
+  focusSessions   FocusSession[]
+  reminders       Reminder[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}` },
+    { name: 'Task', color: t.green, sql: `model Task {
+  id            String      @id @default(uuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+
+  title         String
+  description   String?
+  source        TaskSource  // MANUAL|EXTENSION|VOICE|EMAIL|CALENDAR
+  sourceUrl     String?     // page URL if captured from extension
+  sourceText    String?     // original selected text (raw)
+
+  priority      Priority    // CRITICAL|HIGH|MEDIUM|LOW
+  status        TaskStatus  // PENDING|IN_PROGRESS|COMPLETED|MISSED
+
+  deadline      DateTime
+  estimatedMins Int?
+  actualMins    Int?
+
+  // AI analysis results
+  aiPriorityScore Float?
+  aiSubtasks      Json?     // [{title, estimatedMins, completed, order}]
+  aiTags          String[]
+
+  reminderMode  Mode        // overrides user default for this task
+  reminders     Reminder[]
+
+  completedAt   DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}` },
+    { name: 'Reminder', color: t.red, sql: `model Reminder {
+  id           String          @id @default(uuid())
+  taskId       String
+  task         Task            @relation(fields: [taskId], references: [id])
+  userId       String
+  user         User            @relation(fields: [userId], references: [id])
+
+  scheduledAt  DateTime
+  sentAt       DateTime?
+
+  channel      NotifChannel    // PUSH|EMAIL|SMS|CALL|WHATSAPP|SLACK|IN_APP
+  level        Int             // 1 | 2 | 3 | 4
+  status       ReminderStatus  // PENDING|SENT|ACKNOWLEDGED|SNOOZED|IGNORED
+
+  message      String          // AI-generated, stored for analytics
+  response     String?         // user's reply (SMS/WhatsApp/DTMF)
+  snoozeCount  Int             @default(0)
+  snoozeUntil  DateTime?
+
+  createdAt    DateTime        @default(now())
+}` },
+    { name: 'FocusSession', color: '#7C3AED', sql: `model FocusSession {
+  id                String    @id @default(uuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id])
+  taskId            String?   // linked task (optional)
+
+  mode              Mode
+  plannedMins       Int
+  actualMins        Int?
+
+  startedAt         DateTime
+  endedAt           DateTime?
+  interruptions     Int       @default(0)
+
+  // Array of {site: string, durationMins: number, timestamp: ISO}
+  distractionEvents Json[]
+  productivityScore Float?    // 0-100, computed on session end
+
+  createdAt         DateTime  @default(now())
+}` },
+  ];
+  return (
+    <div>
+      <SH title="🗄️ Database Schema" sub="PostgreSQL with Prisma ORM — complete data model" />
+      {tables.map(table => (
+        <Box key={table.name} bc={table.color}>
+          <CT>model {table.name}</CT>
+          <Code id={`db-${table.name}`} onCopy={cp} copied={copied} code={table.sql} />
+        </Box>
+      ))}
+      <Box bc={t.amber}>
+        <CT>Enums</CT>
+        <Code id="db-enums" onCopy={cp} copied={copied} code={`enum Mode           { MONK CALM HYPER EMERGENCY AUTO }
+enum Priority       { CRITICAL HIGH MEDIUM LOW }
+enum TaskStatus     { PENDING IN_PROGRESS COMPLETED MISSED }
+enum TaskSource     { MANUAL EXTENSION VOICE EMAIL CALENDAR }
+enum NotifChannel   { PUSH EMAIL SMS CALL WHATSAPP SLACK IN_APP }
+enum ReminderStatus { PENDING SENT ACKNOWLEDGED SNOOZED IGNORED }`} />
+      </Box>
+    </div>
+  );
+}
+
+function UserFlowsSection() {
+  const flows = [
+    { title: '📌 Flow 1: Extension Text-to-Task', color: t.green, bg: '#020E08',
+      scenario: 'User reads email with deadline → captures as task in under 10 seconds.',
+      steps: ['User receives email: "Please submit the project report by Friday at 5pm"','User selects text: "submit the project report by Friday at 5pm"','LIFELINE ⚡ icon appears near selection end (200ms delay, 3s timeout)','User clicks the icon → TaskCapture popup appears (300×440px)','Claude API analyzes text in ~700ms → returns JSON with task + deadline','Popup pre-fills: Task: "Submit project report", Deadline: Friday 5:00 PM, Priority: High','User changes mode to "Hyper", enables SMS + Push notifications','Clicks "Save Task" → POST /api/tasks → 201 Created response','Confetti animation → popup closes after 1.5s','Task visible in dashboard immediately; BullMQ schedules: Thu 5pm, Fri 9am, Fri 3pm, Fri 4:30pm reminders'] },
+    { title: '🚨 Flow 2: Distraction → Full Re-engagement Chain', color: t.red, bg: '#0E0000',
+      scenario: 'User drifts to YouTube. Report due in 3 hours. Mode: Hyper.',
+      steps: ['Task: "Complete project report" — due 5pm. It\'s 2pm. Mode: HYPER.','User opens YouTube — extension detects non-whitelisted domain','3 min pass → Level 1: Overlay on YouTube: "Report due in 3h ⏰ · Click to return"','User dismisses overlay and keeps watching','10 more min pass → Level 2: Push: "Priya, 2h50m until report deadline. 20 min = huge progress."','User ignores push notification','20 more min pass → Level 3: SMS + WhatsApp blast: "Hey! Report in 2h30m. Split into 4 steps. Step 1: Write intro (15min). Reply YES to start."','User replies "YES" to WhatsApp','LIFELINE sends Step 1 details + 15-min focus timer begins','User sends "done" after Step 1 → receives Step 2 via WhatsApp','All 4 steps done; report submitted at 4:45pm (15 min early!)','LIFELINE: "You crushed it 🎉 +50 bonus points. Streak: 8 days!"'] },
+    { title: '🌅 Flow 3: Morning Planning Session', color: t.blue, bg: '#060A14',
+      scenario: 'User opens LIFELINE at 9am to structure their day optimally.',
+      steps: ['User opens LIFELINE at 9:03am','AI greeting: "Good morning Aryan! 7 tasks today. Let\'s set you up to win."','Dashboard shows AI-ranked list: Critical (2) → High (3) → Medium (2)','AI suggests: "Start with [Report] — due noon, ~2 hours. Starting now gives a 45-min buffer."','User taps Report → AI shows 3-step breakdown (40min each, with specific deliverables)','User clicks "Start Focus Session" → 40-min Pomodoro begins','Extension activates: YouTube/Twitter/Reddit blocked; overlay active on distractions','40 min → break prompt: "Great work! 5-min break — get water, stretch, look away from screen."','User resumes → Subtask 2 begins; extension monitoring continues','Report completed at 11:40am (20 min buffer!) → submitted','Dashboard: "Report done 20 min early! +50 bonus. Streak: 5 days. Next: [Task B] recommended for 1pm"'] },
+  ];
+  return (
+    <div>
+      <SH title="🗺️ User Flows" sub="End-to-end journeys for key scenarios — from first touch to completion" />
+      {flows.map(f => (
+        <Box key={f.title} bc={f.color} style={{ background: f.bg }}>
+          <CT>{f.title}</CT>
+          <P style={{ fontStyle: 'italic', color: '#9CA3AF', marginBottom: 12 }}>Scenario: {f.scenario}</P>
+          <Steps steps={f.steps} />
+        </Box>
+      ))}
+    </div>
+  );
+}
+
+function PromptBookSection({ cp, copied }) {
+  const prompts = [
+    { id: 'master', title: '📋 MASTER CONTEXT PROMPT', color: '#7C3AED',
+      note: '⚠️ PASTE THIS FIRST at the start of EVERY coding session in Cursor AI, Claude, or Copilot.',
+      code: `You are helping build LIFELINE AI — an AI-powered productivity companion
+that helps users never miss deadlines through proactive re-engagement.
+
+ARCHITECTURE:
+- Web App: Next.js 14 (App Router), TailwindCSS, shadcn/ui, Zustand, TanStack Query
+- Browser Extension: Chrome Manifest V3, React (popup), Vanilla JS (content script)
+- Backend: Node.js + Express, PostgreSQL (Prisma ORM), Redis (Upstash), BullMQ
+- AI: Claude claude-sonnet-4-6 for ALL AI features (task extraction, messages, auto-mode)
+- Notifications: Twilio (SMS/calls/WhatsApp), FCM (push), Resend (email), ElevenLabs (voice)
+- Auth: NextAuth.js + Google OAuth 2.0
+- Deploy: Vercel + Supabase + Upstash
+
+CORE MECHANISM:
+Extension detects distraction/idle → graduated re-engagement:
+Level 1 (overlay) → Level 2 (push) → Level 3 (SMS+WA+email) → Level 4 (AI voice call)
+
+5 MODES: MONK (silence) | CALM (balanced) | HYPER (urgent) | EMERGENCY (all hands) | AUTO (AI)
+
+DATABASE TABLES: users, tasks, reminders, focus_sessions, analytics_events
+KEY ENUMS: Mode{MONK,CALM,HYPER,EMERGENCY,AUTO} | Priority{CRITICAL,HIGH,MEDIUM,LOW}
+           TaskStatus{PENDING,IN_PROGRESS,COMPLETED,MISSED} | NotifChannel{PUSH,EMAIL,SMS,CALL,WHATSAPP,SLACK}
+
+CRITICAL RULES — NEVER VIOLATE:
+1. Extension = Manifest V3 ONLY → use service workers, never background pages
+2. All LLM calls = claude-sonnet-4-6, max_tokens: 1000 (never use other models)
+3. Mode system = 5 modes only, never rename or restructure them
+4. Escalation = strictly Level 1→2→3→4 with time gaps between levels
+5. Privacy = never send full task description to Twilio — only title + deadline string
+6. TypeScript everywhere EXCEPT content scripts (Vanilla JS for performance)
+7. Database = Prisma ORM with the exact schema in spec, no schema changes without asking
+8. Never suggest alternate architecture — it is pre-decided. Build what is specified.
+9. API auth = Bearer token in Authorization header, stored in chrome.storage.sync for extension
+10. Real-time = Socket.io for web app, SSE fallback for extension communication` },
+    { id: 'ext-prompt', title: '🔌 PROMPT: Browser Extension — Text Selection Feature', color: t.green,
+      note: 'Use after Master Context. Builds the flagship text-to-task capture feature.',
+      code: `Build the Chrome extension text-selection → task creation feature.
+[Paste Master Context first]
+
+CREATE: content/selection.js + popup/TaskCapture.jsx
+
+=== selection.js (Vanilla JS) ===
+- Listen for 'mouseup' on document
+- Get window.getSelection().toString().trim() — require min 5 chars
+- Get bounding rect of selection: sel.getRangeAt(0).getBoundingClientRect()
+- Create ⚡ icon div at: { left: rect.right + 8, top: rect.top + scrollY - 4 }
+- Icon style: 28×28px circle, bg #7C3AED, color white, fontSize 13px, border-radius 50%
+  boxShadow: '0 0 12px #7C3AED88', zIndex: 2147483647, cursor pointer
+- Auto-remove after 3000ms via setTimeout
+- Remove on 'mousedown' event
+- On click: chrome.runtime.sendMessage({ type: 'CAPTURE_TASK', text: selectedText })
+  then call removeIcon()
+
+=== service-worker.js ===
+- Listen for 'CAPTURE_TASK' message
+- Open popup via chrome.action.openPopup() OR chrome.windows.create for task form
+- Store pending text: chrome.storage.session.set({ pendingCapture: text })
+
+=== popup/TaskCapture.jsx ===
+- On mount: read chrome.storage.session.get('pendingCapture') for pre-fill text
+- Call Anthropic API:
+  POST https://api.anthropic.com/v1/messages
+  Headers: { 'Content-Type': 'application/json', 'x-api-key': ANTHROPIC_KEY }
+  Body: { model: 'claude-sonnet-4-6', max_tokens: 200,
+    messages: [{ role: 'user', content: 'Extract task and deadline from: "' + text + '"
+    Return JSON only, no markdown: {"taskTitle": string, "deadline": "ISO string or null",
+    "priority": "CRITICAL|HIGH|MEDIUM|LOW"}' }] }
+- Parse response: data.content[0].text → JSON.parse (strip backticks if present)
+- Form fields (all controlled): title (pre-filled), deadline datetime-local (pre-filled),
+  priority select, mode select, notification toggles: push/email/sms (checkboxes)
+- On Save: POST https://lifeline.app/api/tasks
+  Headers: { Authorization: 'Bearer ' + authToken } where authToken from chrome.storage.sync
+  Body: { title, deadline, priority, mode, notifChannels, sourceUrl: tab.url, sourceText: text }
+- Success: show green checkmark, setTimeout 1500ms then window.close()
+- Error (API fail): pre-fill with raw text, no deadline, user enters manually
+
+UI: dark theme (#0C0C14 bg, #A78BFA accents), 300px width, max 440px height, Inter font` },
+    { id: 'reeng-prompt', title: '🔄 PROMPT: Re-engagement Engine (Backend)', color: t.red,
+      note: 'Builds the graduated notification system with BullMQ + Twilio + Claude.',
+      code: `Build the LIFELINE re-engagement backend engine.
+[Paste Master Context first]
+
+CREATE: src/jobs/reminder.worker.ts + src/services/notification.service.ts
+
+=== reminder.worker.ts ===
+Import: BullMQ Worker, prisma, notificationService, claudeClient
+
+JOB TYPE 1: 'SCHEDULE_REMINDERS' (fired when task created/deadline updated)
+  - Delete all existing pending reminders for this task
+  - Calculate schedule based on task.deadline:
+    T-24h → channel: EMAIL (if task not started)
+    T-12h → channel: PUSH
+    T-6h  → channel: PUSH + SMS (if mode HYPER or above)
+    T-2h  → channel: PUSH + SMS + WHATSAPP (if completion < 50%)
+    T-1h  → channel: ALL (if completion < 70%)
+    T-30m → channel: ALL
+    T-15m → channel: CALL (if prior levels all ignored)
+  - Create Reminder records in DB (status: PENDING)
+  - Add BullMQ delayed jobs: queue.add('SEND_REMINDER', { reminderId }, { delay: ms })
+
+JOB TYPE 2: 'SEND_REMINDER' (fires at scheduled time)
+  a. Fetch: reminder with task and user via Prisma
+  b. Guard: if task.status === COMPLETED → skip, cancel remaining jobs for task
+  c. Quiet hours check: if current time within user.quietHoursStart→quietHoursEnd
+     AND mode !== EMERGENCY → reschedule for quietHoursEnd + 15min, return
+  d. Check last-sent: if same channel sent within 5 minutes → skip (Redis check)
+     SET reminder:cooldown:{userId}:{channel} EX 300
+  e. Generate message: call generateMessage(task, user, reminder.level, reminder.channel)
+     → Claude API call with system prompt (see spec)
+  f. Send via notification.service based on reminder.channel
+  g. Update reminder: status SENT, sentAt: new Date(), message: generatedMessage
+  h. Schedule follow-up check: queue.add('CHECK_RESPONSE', { reminderId }, { delay: 10*60*1000 })
+
+JOB TYPE 3: 'CHECK_RESPONSE' (fires 10min after SEND_REMINDER)
+  - If reminder.status is still SENT (not ACKNOWLEDGED or SNOOZED) → escalate
+  - Add SEND_REMINDER job for level+1 with appropriate channel(s)
+  - Cap at level 4
+
+=== notification.service.ts ===
+sendPush(userId, title, body)  → FCM via firebase-admin
+sendEmail(email, subject, body) → Resend SDK
+sendSMS(phone, message)        → twilio.messages.create({ to, from, body })
+sendWhatsApp(phone, message)   → twilio with from: 'whatsapp:+1...'
+initiateCall(phone, taskTitle, deadline) → Twilio TwiML:
+  <Say voice="Polly.Joanna"> using ElevenLabs pre-generated audio
+  <Gather numDigits="1"> → webhook /api/webhooks/twilio-voice` },
+    { id: 'modes-prompt', title: '🎮 PROMPT: Mode System', color: t.amber,
+      note: 'Implements all 5 modes with full configuration and Auto Mode AI evaluation.',
+      code: `Build the LIFELINE Mode System.
+[Paste Master Context first]
+
+CREATE: src/services/mode.service.ts + src/api/routes/mode.ts
+
+=== Mode configurations ===
+const MODE_CONFIG = {
+  MONK:      { notifIntervalMins: 0, siteBlocking: 'strict', escalation: false, callEnabled: false },
+  CALM:      { notifIntervalMins: 120, siteBlocking: 'moderate', escalation: true, callEnabled: false },
+  HYPER:     { notifIntervalMins: 30, siteBlocking: 'strict', escalation: true, callEnabled: true },
+  EMERGENCY: { notifIntervalMins: 5, siteBlocking: 'lockdown', escalation: true, callEnabled: true, overrideQuiet: true },
+  AUTO:      { dynamic: true, reevalEveryMins: 15 }
+}
+
+=== evaluateAutoMode(userId: string): Promise<Mode> ===
+1. Fetch: user preferences, tasks due today (sorted by deadline), Google Calendar events (next 2hr)
+2. Logic (evaluate in order, return first match):
+   - calendarEvent?.startTime within 30 min → return MONK
+   - tasks.some(t => t.deadline < now+2hr && t.completionPct < 50) → return EMERGENCY
+   - tasks.some(t => t.deadline < now+6hr) → return HYPER
+   - user.avgIgnoreRate['CALM'] > 0.7 (ignores 70%+ of calm reminders) → return HYPER
+   - currentHour >= 20 || currentHour < 7 → return CALM
+   - default → return CALM
+
+=== switchMode(userId, newMode) ===
+1. prisma.user.update({ where:{id:userId}, data:{defaultMode: newMode} })
+2. await redis.set(\`user:\${userId}:mode\`, newMode, { ex: 86400 })
+3. io.to(\`user:\${userId}\`).emit('mode_changed', { mode: newMode, config: MODE_CONFIG[newMode] })
+4. If mode changes affect reminder schedule → reschedule via BullMQ
+
+=== Auto Mode BullMQ job (runs every 15min) ===
+- For each user with AUTO mode: call evaluateAutoMode → if changed → call switchMode
+- Use repeateable job: { repeat: { every: 15 * 60 * 1000 } }
+
+=== API routes (/api/user/mode) ===
+GET  → { currentMode, config: MODE_CONFIG[mode], autoRecommendation?: { mode, reason } }
+POST → { mode: Mode } → switchMode → return { success, newMode, config }
+GET /auto → evaluateAutoMode → { recommended, reason, willSwitch: mode === 'AUTO' }` },
+  ];
+  return (
+    <div>
+      <SH title="📖 AI Prompt Book" sub="Production-ready prompts for Cursor AI, Claude, GitHub Copilot — no architecture guessing required" />
+      <Box bc={t.amber}>
+        <CT icon="⚠️">How to Use This Prompt Book</CT>
+        <Ul color={t.amber} items={[
+          'ALWAYS paste the Master Context Prompt FIRST in every new coding session',
+          'Then paste the specific feature prompt you want to build right after it',
+          'These prompts encode the complete architecture — AI will NOT invent its own',
+          'If AI suggests a different approach → refer it back to this spec document',
+          'Commit + test each feature before moving to the next prompt',
+          'Never ask AI to "decide" architecture — all decisions are pre-made here',
+          'If a code section doesn\'t work: paste error back + ask AI to debug within the spec constraints',
+        ]} />
+      </Box>
+      {prompts.map(p => (
+        <Box key={p.id} bc={p.color}>
+          <CT>{p.title}</CT>
+          <P style={{ color: '#6B7280', fontStyle: 'italic', marginBottom: 8 }}>{p.note}</P>
+          <Code id={p.id} onCopy={cp} copied={copied} code={p.code} />
+        </Box>
+      ))}
+    </div>
+  );
+}
+
+function RoadmapSection() {
+  const phases = [
+    { phase: 1, name: 'MVP — Core Loop', dur: 'Week 1–2', color: t.green, bg: '#020E08',
+      goal: 'Working demo: task creation, basic reminders, first extension version',
+      tasks: ['Next.js setup + NextAuth (Google OAuth)','Task CRUD API + basic dashboard UI','Google Calendar integration (read events as tasks)','FCM push notifications + Resend email reminders','BullMQ: basic reminder scheduling','Chrome extension v1: toolbar popup with task list','Extension: text selection → task popup (raw text, no AI yet)','Calm Mode + Hyper Mode (different notification frequencies)','Simple onboarding: < 60 seconds to first task saved'] },
+    { phase: 2, name: 'Intelligence Layer', dur: 'Week 3–4', color: t.blue, bg: '#060A14',
+      goal: 'AI makes everything smart — extraction, re-engagement, personalization',
+      tasks: ['Claude API: text-to-task extraction in extension popup','AI task prioritization and time estimation on save','Re-engagement Engine: Levels 1–3 (overlay + push + SMS)','Distraction detection: tab monitoring + chrome.idle in extension','All 5 modes with complete behavior configurations','Twilio SMS for Level 3 alerts','AI-generated re-engagement messages (personalized per user)','Basic analytics: completion rate + productivity timeline'] },
+    { phase: 3, name: 'Full Feature Set', dur: 'Week 5–6', color: '#7C3AED', bg: '#0A0520',
+      goal: 'All features complete, polished UX, gamification fully active',
+      tasks: ['Level 4: AI voice calls (Twilio + ElevenLabs)','Auto Mode: AI-determined context switching (every 15min)','Gamification: streaks, points, badges, leaderboard','Full analytics dashboard + AI weekly summary (Claude)','WhatsApp integration (Twilio WhatsApp Business API)','Notion + Slack integrations','Focus session manager with site blocking in extension','Mobile PWA with push notifications + offline support','Accessibility audit (WCAG 2.1 AA compliance)'] },
+    { phase: 4, name: 'Scale & Monetize', dur: 'Post-Hackathon', color: t.amber, bg: '#0E0900',
+      goal: 'Production-ready, user acquisition, sustainable business model',
+      tasks: ['Team features: shared tasks, accountability buddy system','Enterprise dashboard: org-wide productivity insights','Public REST API + Zapier integration marketplace','React Native mobile app (iOS + Android)','Firefox + Safari extension ports','Advanced ML: predict deadline risk from behavioral history','Freemium: Free (5 tasks) / Pro $9/mo / Team $19/mo','Chrome Web Store launch + Product Hunt submission'] },
+  ];
+  return (
+    <div>
+      <SH title="🚀 Implementation Roadmap" sub="4-phase development plan — hackathon to production" />
+      {phases.map(p => (
+        <div key={p.phase} style={{ marginBottom: 14, background: p.bg, border: `1px solid ${p.color}33`, borderRadius: 12, padding: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
+            <div>
+              <div style={{ fontSize: 11, fontWeight: 800, color: p.color, textTransform: 'uppercase', letterSpacing: 1 }}>Phase {p.phase} — {p.name}</div>
+              <div style={{ fontSize: 11, color: t.muted, marginTop: 4 }}>{p.goal}</div>
+            </div>
+            <Tag label={p.dur} color={p.color} />
+          </div>
+          <G2>
+            {p.tasks.map((task, i) => (
+              <div key={i} style={{ display: 'flex', gap: 7, alignItems: 'flex-start' }}>
+                <span style={{ fontSize: 12, color: '#374151', flexShrink: 0, marginTop: 1 }}>☐</span>
+                <span style={{ fontSize: 11, color: '#CBD5E1', lineHeight: 1.4 }}>{task}</span>
+              </div>
+            ))}
+          </G2>
+        </div>
+      ))}
+      <Box bc={t.red}>
+        <CT icon="🎯">Hackathon Demo: What to Prioritize for Maximum Impact</CT>
+        <P>For Vibe2Ship judges — focus on features that are dramatic and visually demonstrable:</P>
+        <Ul color={t.red} items={[
+          '✓ LIVE DEMO: Extension text selection → AI task popup on any webpage (must work live)',
+          '✓ LIVE DEMO: Dashboard with AI-prioritized task list visible',
+          '✓ LIVE DEMO: Mode switching (show clear behavior difference: Calm vs Hyper)',
+          '✓ VIDEO BACKUP: Full re-engagement chain (distraction detected → overlay → SMS reply)',
+          '✓ SCREENSHOT: Analytics heatmap + procrastination index (shows AI insight)',
+          '✓ SLIDE: Behavioral science backing (Zeigarnik, loss aversion, variable rewards)',
+          'Polish: Fast load, smooth animations, dark professional theme — first impression matters',
+          'Safety net: Record a perfect run demo video BEFORE presenting, in case live demo fails',
+        ]} />
+      </Box>
+    </div>
+  );
+}
+
+// ── Navigation ─────────────────────────────────────────────
+const NAV = [
+  { id: 'overview', icon: '🎯', label: 'App Overview' },
+  { id: 'behavior', icon: '🧠', label: 'Human Behavior' },
+  { id: 'features', icon: '⚡', label: 'Core Features' },
+  { id: 'extension', icon: '🔌', label: 'Browser Extension' },
+  { id: 'modes', icon: '🎮', label: 'Mode System' },
+  { id: 'reengagement', icon: '🔄', label: 'Re-engagement' },
+  { id: 'notifications', icon: '🔔', label: 'Notifications' },
+  { id: 'techstack', icon: '💻', label: 'Tech Stack' },
+  { id: 'database', icon: '🗄️', label: 'Database Schema' },
+  { id: 'userflows', icon: '🗺️', label: 'User Flows' },
+  { id: 'promptbook', icon: '📖', label: 'AI Prompt Book' },
+  { id: 'roadmap', icon: '🚀', label: 'Roadmap' },
+];
+
+// ── Main App ───────────────────────────────────────────────
+export default function LifelineSpec() {
+  const [active, setActive] = useState('overview');
+  const [copied, setCopied] = useState(null);
+
+  const cp = (text, id) => {
+    navigator.clipboard.writeText(text).catch(() => {});
+    setCopied(id);
+    setTimeout(() => setCopied(null), 2500);
+  };
+
+  const SECTIONS = {
+    overview: <OverviewSection />,
+    behavior: <BehaviorSection />,
+    features: <FeaturesSection />,
+    extension: <ExtensionSection cp={cp} copied={copied} />,
+    modes: <ModesSection />,
+    reengagement: <ReengagementSection cp={cp} copied={copied} />,
+    notifications: <NotificationsSection />,
+    techstack: <TechStackSection />,
+    database: <DatabaseSection cp={cp} copied={copied} />,
+    userflows: <UserFlowsSection />,
+    promptbook: <PromptBookSection cp={cp} copied={copied} />,
+    roadmap: <RoadmapSection />,
+  };
+
+  return (
+    <div style={{ background: t.bg, minHeight: '100vh', display: 'flex', fontFamily: '"Inter", system-ui, sans-serif', color: t.text }}>
+      {/* Sidebar */}
+      <div style={{ width: 210, flexShrink: 0, background: t.sidebar, borderRight: `1px solid ${t.border}`, height: '100vh', position: 'sticky', top: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+        <div style={{ padding: '14px 14px 12px', borderBottom: `1px solid ${t.border}` }}>
+          <div style={{ fontSize: 15, fontWeight: 800, color: '#A78BFA', letterSpacing: -0.3 }}>⚡ LIFELINE AI</div>
+          <div style={{ fontSize: 9, color: '#4B5563', fontFamily: 'monospace', marginTop: 3, lineHeight: 1.5 }}>Product Spec v1.0<br />Vibe2Ship Hackathon</div>
+        </div>
+        <div style={{ flex: 1, padding: '8px 0' }}>
+          {NAV.map(n => (
+            <button key={n.id} onClick={() => setActive(n.id)}
+              style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '7px 14px', background: active === n.id ? '#1A1A2E' : 'transparent', borderTop: 'none', borderRight: 'none', borderBottom: 'none', borderLeft: `2px solid ${active === n.id ? '#7C3AED' : 'transparent'}`, color: active === n.id ? '#C4B5FD' : '#6B7280', fontSize: 12, fontWeight: active === n.id ? 600 : 400, cursor: 'pointer', textAlign: 'left', transition: 'all 0.1s' }}>
+              <span style={{ fontSize: 13 }}>{n.icon}</span>
+              <span>{n.label}</span>
+            </button>
+          ))}
+        </div>
+        <div style={{ padding: '10px 14px', borderTop: `1px solid ${t.border}`, fontSize: 9, color: '#374151', fontFamily: 'monospace', lineHeight: 1.6 }}>
+          Coding Ninjas × Google<br />for Developers 2025
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: '24px 28px' }}>
+        <div style={{ maxWidth: 800 }}>
+          {SECTIONS[active]}
+        </div>
+      </div>
+    </div>
+  );
+}

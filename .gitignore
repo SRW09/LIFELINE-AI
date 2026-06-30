@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment variables & secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.env
+
+# Next.js build output
+.next/
+out/
+build/
+
+# Backend compiled output
+dist/
+
+# Database files
+*.db
+*.db-journal
+dev.db
+dev.db-journal
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+
+# Extension bundle (optional, but keep bundle.js if needed for ready-to-load extension)
+# Note: we include popup/bundle.js in git so the unpacked extension works immediately without building
