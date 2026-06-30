@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 
 export default function LoginPage() {
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
@@ -16,7 +18,7 @@ export default function LoginPage() {
       const { token, user } = await api.demoLogin();
       localStorage.setItem('lifeline_token', token);
       localStorage.setItem('lifeline_user', JSON.stringify(user));
-      window.location.href = '/dashboard';
+      router.push('/dashboard');
     } catch (e: any) {
       setError(e.message || 'Login failed');
     } finally {
@@ -33,7 +35,7 @@ export default function LoginPage() {
       const { token, user } = await api.login(email, name);
       localStorage.setItem('lifeline_token', token);
       localStorage.setItem('lifeline_user', JSON.stringify(user));
-      window.location.href = '/dashboard';
+      router.push('/dashboard');
     } catch (e: any) {
       setError(e.message || 'Login failed');
     } finally {
